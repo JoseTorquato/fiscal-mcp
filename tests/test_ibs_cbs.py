@@ -653,7 +653,7 @@ def test_combustivel_fora_de_2027_2028_nao_e_conferido():
     ("2027-01-01T00:00:00-03:00", "0.05"),   # primeiro dia de 2027: lei de 2027
     ("2028-12-31T12:00:00-03:00", "0.05"),
 ])
-def test_virada_de_ano_usa_a_data_local_de_emissao(dhemi, uf):
+def test_virada_de_ano_em_brasilia_usa_a_data_escrita(dhemi, uf):
     """No fuso de Brasília, a data escrita é a data: 31/12 23:59 -03:00 é 2026,
     mesmo sendo 2027 em UTC."""
     cbs = "0.90" if uf == "0.10" else "10.40"
@@ -710,6 +710,29 @@ def test_o_fuso_conta_mesmo_ano_nos_dois_fusos_dispara(dhemi, ids):
 
 
 @pytest.mark.parametrize("dhemi", [
+    "2026-12-31T23:00:00-04:00",   # AM, RR, RO, MT, MS: 01/01 00:00 em Brasília
+    "2026-12-31T23:59:59-04:00",
+    "2026-12-31T22:00:00-05:00",   # AC: 01/01 00:00 em Brasília
+    "2026-12-31T23:59:59-05:00",
+    "2027-01-01T00:00:00-02:00",   # Noronha: 31/12 23:00 em Brasília
+    "2027-01-01T00:59:59-02:00",
+])
+def test_falso_negativo_aceito_dos_fusos_brasileiros_na_virada(dhemi):
+    """Registrado no comentário do YAML: na dúvida, nenhum — mesmo em nota correta
+    de fuso brasileiro fora de -03:00 perto da meia-noite."""
+    assert aliquota(nota_de(dhemi, **ERRADAS)) == []
+
+
+@pytest.mark.parametrize("dhemi", [
+    "2026-12-31T22:59:59-04:00",   # 23:59:59 em Brasília: ainda 2026
+    "2026-12-31T21:59:59-05:00",
+    "2027-01-01T01:00:00-02:00",   # 00:00 em Brasília: já 2027
+])
+def test_fora_da_janela_do_falso_negativo_a_regra_volta_a_olhar(dhemi):
+    assert aliquota(nota_de(dhemi, **ERRADAS)) != []
+
+
+@pytest.mark.parametrize("dhemi", [
     "2026-08-08T10:00:00",          # sem fuso: não é TDateTimeUTC
     "2026-08-08",                   # sem hora
     "2026-08-08T25:00:00-03:00",    # hora inválida
@@ -743,12 +766,20 @@ def test_nenhuma_regra_de_ibs_cita_codigo_de_rejeicao():
     """
     import re
 
+    # Liberados um a um, depois de leitura humana da página renderizada da NT.
+    # Só valem na vigência e nos comentários — nunca em mensagem, ação ou
+    # referência, que chegam a quem usa.
+    liberados = {"ibs-cclasstrib-modelo-transicao": {"1025"}}  # UB14-25, NT v1.61 pág. 52
+    padrao = r"(?:[Rr]ejei[çc][ãa]o|Msg)\s+(\d{3,4})"
     for r in carrega():
         if not r.id.startswith("ibs-"):
             continue
         texto = f"{r.mensagem} {r.acao} {r.referencia}"
-        suspeitos = re.findall(r"[Rr]ejei[çc][ãa]o\s+(\d{3,4})", texto)
-        assert not suspeitos, f"{r.id} cita código de rejeição não confirmado: {suspeitos}"
+        suspeitos = re.findall(padrao, texto)
+        assert not suspeitos, f"{r.id} cita código de rejeição para o usuário: {suspeitos}"
+        vigencia = f"{r.vigencia.fonte} {r.vigencia.observacao}" if r.vigencia else ""
+        nao_liberados = set(re.findall(padrao, vigencia)) - liberados.get(r.id, set())
+        assert not nao_liberados, f"{r.id} cita código não liberado na vigência: {nao_liberados}"
 
 
 def test_as_regras_da_camada_a_estao_todas_presentes():

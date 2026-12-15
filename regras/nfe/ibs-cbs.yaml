@@ -399,6 +399,13 @@ regras:
   # anos (2027-01-01T02:30:00+00:00 é 31/12/2026 23:30 em Brasília): na
   # dúvida, nenhum. dhEmi sem fuso não é TDateTimeUTC e também não gera achado.
   #
+  # Falso negativo conhecido e aceito: nota correta emitida em fuso brasileiro
+  # fora de -03:00 perto da virada também fica sem aviso de alíquota, porque a
+  # hora de Brasília já está no outro ano:
+  # - -04:00 (AM, RR, RO, MT, MS): de 23h00 a 23h59 de 31/12;
+  # - -05:00 (AC): de 22h00 a 23h59 de 31/12;
+  # - -02:00 (Fernando de Noronha): de 00h00 a 00h59 de 01/01.
+  #
   # Borda conhecida, registrada e sem mudança de código (é só aviso): a lei
   # fala de fato gerador, não de emissão. Devolução ou complementar emitida em
   # janeiro de 2027 sobre operação de 2026 pode receber aviso pela regra de 2027.
