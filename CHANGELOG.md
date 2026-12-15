@@ -144,7 +144,12 @@ de release (`scriv collect`) — ver CONTRIBUTING.md.
   - **`550002` em NF-e — decisão de transição.** A tabela desligou o `IndNfe`
     sem fim de vigência, e o motor não olha a data de emissão: como erro, nota
     emitida enquanto o código valia seria reprovada hoje, e não há fonte
-    primária de que a SEFAZ rejeite cClassTrib × modelo em produção. Sai pela
+    primária de que a SEFAZ rejeite cClassTrib × modelo em produção.
+    *(Correção de 15/12/2026: esta frase está errada. A regra UB14-25, Msg
+    1025, da NT 2025.002 rejeita cClassTrib cujo indicador não permite o
+    modelo, sem ressalva de produção (v1.61, pág. 52). O
+    `550002` continua aviso por outro motivo; ver a entrada da versão
+    seguinte.)* Sai pela
     regra nova `ibs-cclasstrib-modelo-transicao` (aviso, reavaliar em
     14/12/2026), que diz que o código deixou de ser permitido em NF-e a partir
     da tabela publicada em 30/10/2026. O recorte vale **só em NF-e**: em NFC-e

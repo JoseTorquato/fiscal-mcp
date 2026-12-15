@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -113,7 +113,8 @@ class Regra:
     vigencia: Vigencia | None = None
     emissao: tuple[str, str] = ()
     """(de, até), datas ISO inclusivas: a regra só vale para documento emitido no
-    intervalo, pela data local de `ide/dhEmi`. Vazio = qualquer data."""
+    intervalo, pela data de `ide/dhEmi` — a escrita e a de Brasília, as duas
+    dentro (ver `_data_de_emissao`). Vazio = qualquer data."""
 
 
 @dataclass
@@ -246,21 +247,36 @@ def _emissao(bruto: dict, onde: str) -> tuple[str, str]:
     return (de, ate)
 
 
-def _data_de_emissao(doc: Documento) -> str | None:
-    """Data local de emissão (AAAA-MM-DD), lida de `ide/dhEmi`.
+_BRASILIA = timezone(timedelta(hours=-3))
+_DHEMI = re.compile(
+    r"^\s*(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|[+-]\d{2}:\d{2})\s*$"
+)
 
-    Fica a data como o emissor a escreveu, sem converter fuso: a lei fala do
-    dia da operação no local dela. Sem data legível devolve None — e regra com
-    `emissao` não roda: melhor não avisar do que avisar pela lei do ano errado.
+
+def _data_de_emissao(doc: Documento) -> tuple[str, ...] | None:
+    """Datas de emissão (AAAA-MM-DD) que `ide/dhEmi` pode significar.
+
+    Devolve a data como o emissor a escreveu e a mesma hora convertida para
+    Brasília (UTC-03:00) — iguais em quase toda nota, diferentes quando o
+    emissor escreve em outro fuso perto da meia-noite (2027-01-01T02:30+00:00
+    é 31/12/2026 23:30 em Brasília). Regra com `emissao` só roda quando TODAS
+    caem no período: se o fuso deixa o ano em dúvida, nenhuma regra de ano
+    avisa. O dhEmi do leiaute (TDateTimeUTC) sempre traz o fuso; sem ele, ou
+    sem data legível, devolve None — e regra com `emissao` não roda: melhor
+    não avisar do que avisar pela lei do ano errado.
     """
-    texto = doc.texto("ide/dhEmi")
-    casou = re.match(r"^\s*(\d{4}-\d{2}-\d{2})T", texto or "")
+    casou = _DHEMI.match(doc.texto("ide/dhEmi") or "")
     if not casou:
         return None
+    dia, hh, mm, ss, fuso = casou.groups()
     try:
-        return date.fromisoformat(casou.group(1)).isoformat()
+        momento = datetime.fromisoformat(
+            f"{dia}T{hh}:{mm}:{ss}{'+00:00' if fuso == 'Z' else fuso}"
+        )
     except ValueError:
         return None
+    em_brasilia = momento.astimezone(_BRASILIA).date().isoformat()
+    return tuple(dict.fromkeys((momento.date().isoformat(), em_brasilia)))
 
 
 def _mapa(bruto: dict, onde: str) -> tuple[tuple[str, str], ...]:
@@ -746,7 +762,7 @@ def aplica(doc: Documento, regras: list[Regra]) -> list[Achado]:
     for regra in regras:
         if regra.emissao:
             de, ate = regra.emissao
-            if emitido_em is None or not de <= emitido_em <= ate:
+            if emitido_em is None or not all(de <= d <= ate for d in emitido_em):
                 continue
         executor = EXECUTORES.get(regra.tipo)
         if executor is None:

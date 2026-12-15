@@ -528,7 +528,8 @@ def test_nota_de_2027_sem_parcela_municipal_gera_aviso():
 
 
 def test_cbs_de_2027_nao_e_conferida():
-    """Art. 347 depende de resolução do Senado ainda não publicada: sem regra."""
+    """A referência saiu (Res. SF 61/2026), mas a regra do art. 347 ainda não
+    foi escrita: sem regra, sem achado."""
     xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.05", mun="0.05", cbs="8.80")
     assert aliquota(xml) == []
 
@@ -539,8 +540,8 @@ def test_cbs_de_2027_nao_e_conferida():
     ("2028-12-31T12:00:00-03:00", "0.05"),
 ])
 def test_virada_de_ano_usa_a_data_local_de_emissao(dhemi, uf):
-    """A data é a que o emissor escreveu, sem converter fuso: 31/12 23:59 -03:00
-    é 2026, mesmo sendo 2027 em UTC."""
+    """No fuso de Brasília, a data escrita é a data: 31/12 23:59 -03:00 é 2026,
+    mesmo sendo 2027 em UTC."""
     assert aliquota(nota_de(dhemi, uf=uf, mun="0.00" if uf == "0.10" else "0.05")) == []
 
 
@@ -554,6 +555,52 @@ def test_nota_sem_data_de_emissao_legivel_nao_gera_achado_de_aliquota(dhemi):
     """Falha aberta: sem data não se sabe qual lei vale, então não se avisa."""
     xml = nota_de(dhemi, uf="0.77", mun="0.77", cbs="7.70")
     assert aliquota(xml) == []
+
+
+ERRADAS = dict(uf="0.77", mun="0.77", cbs="7.70")
+
+
+def test_borda_31_12_2026_23_59_em_brasilia_dispara_as_regras_de_2026():
+    ids = {a["id"] for a in aliquota(nota_de("2026-12-31T23:59:00-03:00", **ERRADAS))}
+    assert ids == {"ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026"}
+
+
+def test_borda_01_01_2027_00_00_em_brasilia_nao_dispara_as_regras_de_2026():
+    """Alíquotas de 2026 numa nota de 2027: quem avisa é a regra de 2027."""
+    ids = {a["id"] for a in aliquota(nota_de("2027-01-01T00:00:00-03:00", **ERRADAS))}
+    assert ids == {"ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028"}
+
+
+@pytest.mark.parametrize("dhemi", [
+    "2027-01-01T02:30:00+00:00",   # escrito 2027, em Brasília 31/12/2026 23:30
+    "2027-01-01T02:59:59Z",        # idem, com Z
+    "2026-12-31T23:30:00-05:00",   # escrito 2026, em Brasília 01/01/2027 01:30
+    "2026-12-31T23:00:00-04:00",   # escrito 2026, em Brasília 01/01/2027 00:00
+])
+def test_o_fuso_conta_ano_em_duvida_nao_gera_achado_de_aliquota(dhemi):
+    """Se a data escrita e a de Brasília caem em anos diferentes, não se sabe
+    qual lei vale: nenhuma regra de ano avisa (na dúvida, nenhum)."""
+    assert aliquota(nota_de(dhemi, **ERRADAS)) == []
+
+
+@pytest.mark.parametrize("dhemi,ids", [
+    # outro fuso, mas o mesmo dia em Brasília: a regra do ano roda normalmente
+    ("2026-12-31T23:59:00-02:00", {"ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026"}),
+    ("2027-01-01T03:00:00Z", {"ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028"}),
+    ("2026-12-31T21:00:00-04:00", {"ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026"}),
+])
+def test_o_fuso_conta_mesmo_ano_nos_dois_fusos_dispara(dhemi, ids):
+    assert {a["id"] for a in aliquota(nota_de(dhemi, **ERRADAS))} == ids
+
+
+@pytest.mark.parametrize("dhemi", [
+    "2026-08-08T10:00:00",          # sem fuso: não é TDateTimeUTC
+    "2026-08-08",                   # sem hora
+    "2026-08-08T25:00:00-03:00",    # hora inválida
+    "2026-08-08T10:00:00-03:00 x",  # lixo depois
+])
+def test_dhemi_sem_fuso_ou_com_hora_invalida_nao_gera_achado(dhemi):
+    assert aliquota(nota_de(dhemi, **ERRADAS)) == []
 
 
 def test_regras_de_aliquota_tem_periodo_de_emissao():
@@ -602,3 +649,14 @@ def test_as_regras_da_camada_a_estao_todas_presentes():
         "ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028",
     }
     assert {r.id for r in carrega() if r.id.startswith("ibs-")} == esperadas
+
+
+def test_reavaliacao_de_dezembro_cita_as_fontes_novas():
+    """Rodada de 15/12/2026: a UB12-10 segue futura na NT v1.61, e a rejeição de
+    cClassTrib × modelo tem fonte (UB14-25) — o 550002 é aviso por outro motivo."""
+    regras = {r.id: r for r in carrega()}
+    assert "v1.61" in regras["ibs-grupo-ausente"].vigencia.fonte
+    transicao = regras["ibs-cclasstrib-modelo-transicao"]
+    assert transicao.severidade == "aviso"
+    assert "UB14-25" in transicao.vigencia.fonte
+    assert "não há fonte primária" not in transicao.vigencia.observacao
