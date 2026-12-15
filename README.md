@@ -192,8 +192,9 @@ conferidos contra a **tabela oficial embarcada** da SVRS — 18 CST e 173
 classificações, versionadas no repositório com URL de origem, data e sha256
 ([procedência](https://github.com/JoseTorquato/fiscal-mcp/blob/main/regras/tabelas/PROCEDENCIA.md)).
 Mais aritmética por item, exclusividade de regime, presença condicional e as
-alíquotas de transição por ano de emissão (IBS de 2026 a 2028 e CBS de
-2026, LC 214/2025, arts. 343, 344 e 346).
+alíquotas de transição por ano de emissão (IBS de 2026 a 2028, inclusive o
+monofásico de combustíveis em 2027–2028, e CBS de 2026 e 2027 — LC 214/2025,
+arts. 343, 344, 346 e 347, e Resolução SF nº 61/2026).
 
 `fiscal-mcp tabelas` diz qual versão da tabela está embarcada. Quem valida contra
 tabela precisa saber contra qual.

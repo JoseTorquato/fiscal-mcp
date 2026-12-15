@@ -481,6 +481,8 @@ def test_mesma_aliquota_em_outra_escala_nao_gera_aviso(escrito):
 REGRAS_DE_ALIQUOTA = {
     "ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026",
     "ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028",
+    "ibs-aliquota-cbs-2027",
+    "ibs-aliquota-mono-uf-2027-2028", "ibs-aliquota-mono-mun-2027-2028",
 }
 
 DHEMI_2026 = "<dhEmi>2026-08-08T10:00:00-03:00</dhEmi>"
@@ -508,13 +510,13 @@ def test_nota_de_2026_com_0_10_passa():
 
 def test_nota_de_2027_com_0_05_e_0_05_passa():
     """A nota de 2027 não pode receber aviso pela lei de 2026 — o defeito original."""
-    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.05", mun="0.05")
+    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.05", mun="0.05", cbs="10.40")
     assert aliquota(xml) == []
     assert valida_nfe(xml)["erros"] == 0
 
 
 def test_nota_de_2027_com_0_10_estadual_gera_aviso():
-    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.10", mun="0.05")
+    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.10", mun="0.05", cbs="10.40")
     achado = aliquota(xml)
     assert {a["id"] for a in achado} == {"ibs-aliquota-uf-2027-2028"}, achado
     assert all(a["severidade"] == "aviso" for a in achado)
@@ -523,15 +525,127 @@ def test_nota_de_2027_com_0_10_estadual_gera_aviso():
 
 
 def test_nota_de_2027_sem_parcela_municipal_gera_aviso():
-    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.05", mun="0.00")
+    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.05", mun="0.00", cbs="10.40")
     assert {a["id"] for a in aliquota(xml)} == {"ibs-aliquota-mun-2027-2028"}
 
 
-def test_cbs_de_2027_nao_e_conferida():
-    """A referência saiu (Res. SF 61/2026), mas a regra do art. 347 ainda não
-    foi escrita: sem regra, sem achado."""
-    xml = nota_de("2027-02-10T09:00:00-03:00", uf="0.05", mun="0.05", cbs="8.80")
-    assert aliquota(xml) == []
+# ---- CBS de 2027: Res. SF 61/2026 (10,5%) − 0,1 p.p. (art. 347) = 10,4% ------
+
+DHEMI_2027 = "2027-02-10T09:00:00-03:00"
+
+
+def nota_2027(cbs: str, **trocas: str) -> str:
+    """Nota de 2027 com IBS certo; `trocas` substitui trechos do XML."""
+    xml = nota_de(DHEMI_2027, uf="0.05", mun="0.05", cbs=cbs)
+    for de, para in trocas.values():
+        assert de in xml, f"a fixture mudou: '{de}' não está no XML"
+        xml = xml.replace(de, para)
+    return xml
+
+
+def ids_de_aliquota(xml: str) -> set[str]:
+    return {a["id"] for a in aliquota(xml)}
+
+
+@pytest.mark.parametrize("cbs", ["10.40", "10.4", "10.4000"])
+def test_cbs_2027_com_10_40_passa(cbs):
+    assert ids_de_aliquota(nota_2027(cbs)) == set()
+
+
+@pytest.mark.parametrize("cbs", ["10.50", "0.90", "8.80", "11.30"])
+def test_cbs_2027_diferente_de_10_40_gera_aviso(cbs):
+    achados_cbs = [a for a in aliquota(nota_2027(cbs)) if a["id"] == "ibs-aliquota-cbs-2027"]
+    assert len(achados_cbs) == 2  # um por item da nota
+    assert all(a["severidade"] == "aviso" for a in achados_cbs)
+    assert "10.40" in achados_cbs[0]["detalhe"]
+
+
+def test_cbs_2027_vale_so_em_2027():
+    """A Res. SF 61/2026 fixa a referência "para o exercício de 2027"."""
+    for dhemi in ("2026-12-31T23:59:00-03:00", "2028-01-01T00:00:00-03:00"):
+        xml = nota_de(dhemi, uf="0.05", mun="0.05", cbs="8.80")
+        assert "ibs-aliquota-cbs-2027" not in ids_de_aliquota(xml), dhemi
+
+
+def test_cbs_2027_borda_de_fuso_nao_dispara():
+    """31/12/2026 23:30 em Brasília, escrito em UTC como 2027: ano em dúvida."""
+    xml = nota_de("2027-01-01T02:30:00+00:00", uf="0.05", mun="0.05", cbs="8.80")
+    assert ids_de_aliquota(xml) == set()
+
+
+@pytest.mark.parametrize("trocas", [
+    # Simples Nacional / MEI: fora do recorte (CRT ≠ 3)
+    {"crt": ("<CRT>3</CRT>", "<CRT>1</CRT>")},
+    {"crt": ("<CRT>3</CRT>", "<CRT>4</CRT>")},
+    # sem CRT: não se sabe o regime do emitente
+    {"crt": ("<CRT>3</CRT>", "")},
+    # outra classificação, mesmo do CST 000: fora até leitura própria
+    {"ct": ("<cClassTrib>000001</cClassTrib>", "<cClassTrib>000003</cClassTrib>")},
+    # alíquota reduzida: a redução proporcional depende da classificação
+    {"cst": ("<CST>000</CST>", "<CST>200</CST>"),
+     "ct": ("<cClassTrib>000001</cClassTrib>", "<cClassTrib>200028</cClassTrib>")},
+    # compra governamental: redutor de 39,7% sem suporte aqui
+    {"gov": ("</ide>", "<gCompraGov><tpEnteGov>1</tpEnteGov><pRedutor>39.70</pRedutor>"
+                       "<tpOperGov>1</tpOperGov></gCompraGov></ide>")},
+    {"gov": ("</gCBS>", "</gCBS><gTribCompraGov><pAliqCBS>6.27</pAliqCBS></gTribCompraGov>")},
+    # redução na própria CBS, art. 408, Simples
+    {"red": ("<vCBS>", "<gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>4.16</pAliqEfet></gRed><vCBS>")},
+    {"t408": ("<vCBS>", "<indTransicao408>1</indTransicao408><vCBS>")},
+    {"sn": ("</gIBSCBS>", "</gIBSCBS><gTribSN><gCBSSN><pCBSSN>1.00</pCBSSN></gCBSSN></gTribSN>")},
+], ids=["crt1", "crt4", "sem-crt", "000003", "reduzida-200028", "gCompraGov",
+        "gTribCompraGov", "gRed", "indTransicao408", "gTribSN"])
+def test_cbs_2027_fora_do_recorte_seguro_nao_dispara(trocas):
+    """Na dúvida, nenhum: sem forma segura de saber o regime, a regra não olha."""
+    assert "ibs-aliquota-cbs-2027" not in ids_de_aliquota(nota_2027("4.16", **trocas))
+
+
+def test_cbs_2027_a_regra_declara_a_conta_e_as_fontes():
+    regra = {r.id: r for r in carrega()}["ibs-aliquota-cbs-2027"]
+    assert regra.valores == ("10.40",)
+    assert regra.emissao == ("2027-01-01", "2027-12-31")
+    assert "61/2026" in regra.vigencia.fonte and "347" in regra.vigencia.fonte
+    assert "10,5 − 0,1" in regra.referencia
+
+
+# ---- IBS monofásico (combustíveis) de 2027–2028: art. 344, par. único, III ----
+
+MONO = (
+    "<gIBSCBSMono><gIBSMonoAdValorem><gMonoPadrao><vBCMono>200.00</vBCMono>"
+    "<pAliqMonoUF>{uf}</pAliqMonoUF><vIBSMonoUF>0.10</vIBSMonoUF>"
+    "<pAliqMonoMun>{mun}</pAliqMonoMun><vIBSMonoMun>0.10</vIBSMonoMun>"
+    "<vIBSMono>0.20</vIBSMono></gMonoPadrao></gIBSMonoAdValorem>"
+    "<gCBSMonoAdRem><gMonoPadrao><qBCMono>1.0000</qBCMono><adRemCBS>1.00</adRemCBS>"
+    "<vCBSMono>1.00</vCBSMono></gMonoPadrao></gCBSMonoAdRem>"
+    "<vTotIBSMonoItem>0.20</vTotIBSMonoItem><vTotCBSMonoItem>1.00</vTotCBSMonoItem>"
+    "</gIBSCBSMono>"
+)
+
+
+def nota_combustivel(dhemi: str, uf: str, mun: str) -> str:
+    import re
+    xml = nota_de(dhemi, uf="0.05", mun="0.05", cbs="10.40")
+    xml = xml.replace("<CST>000</CST>", "<CST>620</CST>").replace(
+        "<cClassTrib>000001</cClassTrib>", "<cClassTrib>620001</cClassTrib>")
+    xml, n = re.subn(r"<gIBSCBS>.*?</gIBSCBS>", MONO.format(uf=uf, mun=mun), xml, flags=re.S)
+    assert n == 2, "a fixture mudou: esperava dois itens com gIBSCBS"
+    return xml
+
+
+def test_combustivel_2027_com_0_05_e_0_05_passa():
+    assert ids_de_aliquota(nota_combustivel(DHEMI_2027, "0.05", "0.05")) == set()
+
+
+def test_combustivel_2027_fora_de_0_05_gera_aviso_e_cbs_nao_e_conferida():
+    """O IBS do combustível é conferido; a CBS monofásica de 2027 é ad rem e
+    não tem percentual — nenhuma regra de CBS olha o item."""
+    assert ids_de_aliquota(nota_combustivel(DHEMI_2027, "0.10", "0.00")) == {
+        "ibs-aliquota-mono-uf-2027-2028", "ibs-aliquota-mono-mun-2027-2028",
+    }
+
+
+def test_combustivel_fora_de_2027_2028_nao_e_conferido():
+    for dhemi in ("2026-08-08T10:00:00-03:00", "2029-03-01T10:00:00-03:00"):
+        assert ids_de_aliquota(nota_combustivel(dhemi, "0.77", "0.77")) == set(), dhemi
 
 
 @pytest.mark.parametrize("dhemi,uf", [
@@ -542,7 +656,8 @@ def test_cbs_de_2027_nao_e_conferida():
 def test_virada_de_ano_usa_a_data_local_de_emissao(dhemi, uf):
     """No fuso de Brasília, a data escrita é a data: 31/12 23:59 -03:00 é 2026,
     mesmo sendo 2027 em UTC."""
-    assert aliquota(nota_de(dhemi, uf=uf, mun="0.00" if uf == "0.10" else "0.05")) == []
+    cbs = "0.90" if uf == "0.10" else "10.40"
+    assert aliquota(nota_de(dhemi, uf=uf, mun="0.00" if uf == "0.10" else "0.05", cbs=cbs)) == []
 
 
 def test_2029_fica_sem_regra_de_aliquota():
@@ -568,7 +683,7 @@ def test_borda_31_12_2026_23_59_em_brasilia_dispara_as_regras_de_2026():
 def test_borda_01_01_2027_00_00_em_brasilia_nao_dispara_as_regras_de_2026():
     """Alíquotas de 2026 numa nota de 2027: quem avisa é a regra de 2027."""
     ids = {a["id"] for a in aliquota(nota_de("2027-01-01T00:00:00-03:00", **ERRADAS))}
-    assert ids == {"ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028"}
+    assert ids == {"ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028", "ibs-aliquota-cbs-2027"}
 
 
 @pytest.mark.parametrize("dhemi", [
@@ -586,7 +701,8 @@ def test_o_fuso_conta_ano_em_duvida_nao_gera_achado_de_aliquota(dhemi):
 @pytest.mark.parametrize("dhemi,ids", [
     # outro fuso, mas o mesmo dia em Brasília: a regra do ano roda normalmente
     ("2026-12-31T23:59:00-02:00", {"ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026"}),
-    ("2027-01-01T03:00:00Z", {"ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028"}),
+    ("2027-01-01T03:00:00Z", {"ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028",
+                              "ibs-aliquota-cbs-2027"}),
     ("2026-12-31T21:00:00-04:00", {"ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026"}),
 ])
 def test_o_fuso_conta_mesmo_ano_nos_dois_fusos_dispara(dhemi, ids):
@@ -647,6 +763,8 @@ def test_as_regras_da_camada_a_estao_todas_presentes():
         "ibs-credito-presumido-exclusivo",
         "ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026",
         "ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028",
+        "ibs-aliquota-cbs-2027",
+        "ibs-aliquota-mono-uf-2027-2028", "ibs-aliquota-mono-mun-2027-2028",
     }
     assert {r.id for r in carrega() if r.id.startswith("ibs-")} == esperadas
 
