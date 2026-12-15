@@ -14,6 +14,7 @@ regras acusa quem não fez nada de errado.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -760,19 +761,41 @@ def test_toda_regra_de_ibs_tem_acao_e_referencia():
         assert r.referencia, f"{r.id} sem referência à fonte"
 
 
+# "Rejeição 1025", "MSG 1025", "cStat 1025", "código 1025", em qualquer caixa.
+# O \b final impede casar o começo de um código maior (cClassTrib 550002).
+CODIGO_DE_REJEICAO = re.compile(
+    r"(?:rejei[çc][ãa]o|msg|cstat|c[oó]digo)\s+(\d{3,4})\b", re.IGNORECASE
+)
+
+
+@pytest.mark.parametrize("texto,codigos", [
+    ("Rejeição 1025", ["1025"]),
+    ("rejeicao 539", ["539"]),
+    ("MSG 1234", ["1234"]),
+    ("Msg 1025", ["1025"]),
+    ("cStat 1234", ["1234"]),
+    ("CSTAT 225", ["225"]),
+    ("código 1234", ["1234"]),
+    ("Codigo 1234", ["1234"]),
+    ("código 550002", []),        # cClassTrib, não código de rejeição
+    ("UB14-25", []),
+    ("pág. 52", []),
+])
+def test_padrao_de_codigo_de_rejeicao(texto, codigos):
+    assert CODIGO_DE_REJEICAO.findall(texto) == codigos
+
+
 def test_nenhuma_regra_de_ibs_cita_codigo_de_rejeicao():
     """Nenhum número de rejeição entra sem leitura humana da NT (spec 05 §3).
 
     Durante a pesquisa, uma extração automatizada do PDF produziu códigos
     inexistentes. Citar número errado é pior que não citar número nenhum.
     """
-    import re
-
     # Liberados um a um, depois de leitura humana da página renderizada da NT.
     # Só valem na vigência e nos comentários — nunca em mensagem, ação ou
     # referência, que chegam a quem usa.
     liberados = {"ibs-cclasstrib-modelo-transicao": {"1025"}}  # UB14-25, NT v1.61 pág. 52
-    padrao = r"(?:[Rr]ejei[çc][ãa]o|Msg)\s+(\d{3,4})"
+    padrao = CODIGO_DE_REJEICAO
     for r in carrega():
         if not r.id.startswith("ibs-"):
             continue
