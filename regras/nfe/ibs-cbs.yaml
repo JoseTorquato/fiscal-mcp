@@ -406,9 +406,14 @@ regras:
   # - -05:00 (AC): de 22h00 a 23h59 de 31/12;
   # - -02:00 (Fernando de Noronha): de 00h00 a 00h59 de 01/01.
   #
-  # Borda conhecida, registrada e sem mudança de código (é só aviso): a lei
-  # fala de fato gerador, não de emissão. Devolução ou complementar emitida em
-  # janeiro de 2027 sobre operação de 2026 pode receber aviso pela regra de 2027.
+  # Devolução, complementar, ajuste e as finalidades novas da RTC se referem à
+  # operação original, e a lei fala de fato gerador, não de emissão: devolução
+  # emitida em janeiro de 2027 sobre venda de 2026 leva a alíquota de 2026. Por
+  # isso as regras de 2027 em diante só olham nota normal (`ide/finNFe` = 1).
+  # Custo aceito: devolução ou complementar de operação do próprio período com
+  # alíquota errada também fica sem aviso. As de 2026 não têm esse recorte: não
+  # havia IBS/CBS antes de 2026, então nota de 2026 não carrega alíquota de
+  # outro período, e o recorte só esconderia erro real.
 
   - id: ibs-aliquota-uf-2026
     tipo: valor_numerico_em
@@ -429,10 +434,10 @@ regras:
         regra pela data de emissão não gera falso positivo na virada do ano, e
         se os arts. 343–344 foram alterados.
         Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
-        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
-        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
-        operação de 2026 pode receber aviso). Ver o comentário acima das
-        regras de alíquota.
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso). A
+        lei fala de fato gerador, não de emissão: as regras de 2027 em diante
+        só olham nota normal (finNFe 1). Ver o comentário acima das regras de
+        alíquota.
     acao: >
       Para nota emitida em 2026, o IBS é cobrado pela alíquota estadual de 0,1%
       (pIBSUF = 0,10), conforme o art. 343 da LC 214/2025. Confira o percentual
@@ -445,6 +450,8 @@ regras:
     campo: imposto/IBSCBS/gIBSCBS/gIBSUF/pIBSUF
     valores: ["0.05"]
     emissao: {de: "2027-01-01", ate: "2028-12-31"}
+    somente_se:
+      /ide/finNFe: ["1"]
     mensagem: Alíquota estadual de IBS diferente da prevista para 2027–2028
     referencia: >-
       LC 214/2025, art. 344 · IBS 2027–2028 = 0,05% estadual + 0,05%
@@ -458,10 +465,10 @@ regras:
         regime de alíquota reduzida, que o percentual nominal vai em pIBSUF (a
         redução em gRed) — leitura do leiaute ainda não confirmada em nota real.
         Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
-        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
-        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
-        operação de 2026 pode receber aviso). Ver o comentário acima das
-        regras de alíquota.
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso). A
+        lei fala de fato gerador, não de emissão: as regras de 2027 em diante
+        só olham nota normal (finNFe 1). Ver o comentário acima das regras de
+        alíquota.
     acao: >
       Para nota emitida em 2027 ou 2028, a alíquota estadual do IBS é 0,05%
       (pIBSUF = 0,05), conforme o art. 344 da LC 214/2025. Confira o
@@ -474,6 +481,8 @@ regras:
     campo: imposto/IBSCBS/gIBSCBS/gIBSMun/pIBSMun
     valores: ["0.05"]
     emissao: {de: "2027-01-01", ate: "2028-12-31"}
+    somente_se:
+      /ide/finNFe: ["1"]
     mensagem: Alíquota municipal de IBS diferente da prevista para 2027–2028
     referencia: >-
       LC 214/2025, art. 344 · IBS 2027–2028 = 0,05% estadual + 0,05%
@@ -485,10 +494,10 @@ regras:
         Mesmo motivo da alíquota estadual de 2027–2028: percentual com fonte
         primária; conferir contra notas reais de 2027 ao fim do primeiro mês.
         Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
-        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
-        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
-        operação de 2026 pode receber aviso). Ver o comentário acima das
-        regras de alíquota.
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso). A
+        lei fala de fato gerador, não de emissão: as regras de 2027 em diante
+        só olham nota normal (finNFe 1). Ver o comentário acima das regras de
+        alíquota.
     acao: >
       Para nota emitida em 2027 ou 2028, a alíquota municipal do IBS é 0,05%
       (pIBSMun = 0,05), conforme o art. 344 da LC 214/2025. Confira o
@@ -514,10 +523,10 @@ regras:
         primeiro mês de 2027: conferir contra notas reais que a troca de ano
         pela data de emissão não gera falso positivo na virada.
         Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
-        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
-        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
-        operação de 2026 pode receber aviso). Ver o comentário acima das
-        regras de alíquota.
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso). A
+        lei fala de fato gerador, não de emissão: as regras de 2027 em diante
+        só olham nota normal (finNFe 1). Ver o comentário acima das regras de
+        alíquota.
     acao: >
       Para nota emitida em 2026, a alíquota da CBS é 0,9% (pCBS = 0,90),
       conforme o art. 346 da LC 214/2025. Confira o percentual e a data de
@@ -531,6 +540,8 @@ regras:
   #   automotivos, EAC destinado à mistura com gasolina) ficam fora até leitura
   #   própria; os de alíquota reduzida (CST 011, 200…) também — a redução
   #   proporcional depende do percentual de cada classificação;
+  # - só nota normal (finNFe 1): devolução e complementar de 2027 sobre venda
+  #   de 2026 levam 0,90, a alíquota da operação original;
   # - só emitente do regime normal (CRT 3): Simples Nacional tem grupo próprio;
   # - fora quando a nota é compra governamental (ide/gCompraGov ou
   #   gTribCompraGov: redutor de 39,7%, sem suporte aqui), quando o item traz
@@ -543,6 +554,7 @@ regras:
     valores: ["10.40"]
     emissao: {de: "2027-01-01", ate: "2027-12-31"}
     somente_se:
+      /ide/finNFe: ["1"]
       /emit/CRT: ["3"]
       imposto/IBSCBS/cClassTrib: ["000001"]
     exceto_se_existe:
@@ -579,6 +591,8 @@ regras:
     campo: imposto/IBSCBS/gIBSCBSMono/gIBSMonoAdValorem/gMonoPadrao/pAliqMonoUF
     valores: ["0.05"]
     emissao: {de: "2027-01-01", ate: "2028-12-31"}
+    somente_se:
+      /ide/finNFe: ["1"]
     mensagem: Alíquota estadual de IBS monofásico diferente da prevista para 2027–2028
     referencia: >-
       LC 214/2025, art. 344, parágrafo único, III · combustíveis: 0,05%
@@ -604,6 +618,8 @@ regras:
     campo: imposto/IBSCBS/gIBSCBSMono/gIBSMonoAdValorem/gMonoPadrao/pAliqMonoMun
     valores: ["0.05"]
     emissao: {de: "2027-01-01", ate: "2028-12-31"}
+    somente_se:
+      /ide/finNFe: ["1"]
     mensagem: Alíquota municipal de IBS monofásico diferente da prevista para 2027–2028
     referencia: >-
       LC 214/2025, art. 344, parágrafo único, III · combustíveis: 0,05%

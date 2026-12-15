@@ -592,8 +592,10 @@ def test_cbs_2027_borda_de_fuso_nao_dispara():
     {"red": ("<vCBS>", "<gRed><pRedAliq>60.00</pRedAliq><pAliqEfet>4.16</pAliqEfet></gRed><vCBS>")},
     {"t408": ("<vCBS>", "<indTransicao408>1</indTransicao408><vCBS>")},
     {"sn": ("</gIBSCBS>", "</gIBSCBS><gTribSN><gCBSSN><pCBSSN>1.00</pCBSSN></gCBSSN></gTribSN>")},
+    # devolução: leva a alíquota da operação original
+    {"fin": ("<finNFe>1</finNFe>", "<finNFe>4</finNFe>")},
 ], ids=["crt1", "crt4", "sem-crt", "000003", "reduzida-200028", "gCompraGov",
-        "gTribCompraGov", "gRed", "indTransicao408", "gTribSN"])
+        "gTribCompraGov", "gRed", "indTransicao408", "gTribSN", "devolucao"])
 def test_cbs_2027_fora_do_recorte_seguro_nao_dispara(trocas):
     """Na dúvida, nenhum: sem forma segura de saber o regime, a regra não olha."""
     assert "ibs-aliquota-cbs-2027" not in ids_de_aliquota(nota_2027("4.16", **trocas))
@@ -809,3 +811,54 @@ def test_reavaliacao_de_dezembro_cita_as_fontes_novas():
     assert transicao.severidade == "aviso"
     assert "UB14-25" in transicao.vigencia.fonte
     assert "não há fonte primária" not in transicao.vigencia.observacao
+
+
+# ---- finalidade: as regras de 2027 em diante só olham nota normal ----------
+
+ALIQUOTAS_2026 = dict(uf="0.10", mun="0.00", cbs="0.90")
+
+
+def com_finalidade(xml: str, fin: str | None) -> str:
+    assert xml.count("<finNFe>1</finNFe>") == 1, "a fixture mudou: ajuste finNFe"
+    return xml.replace("<finNFe>1</finNFe>", f"<finNFe>{fin}</finNFe>" if fin else "")
+
+
+@pytest.mark.parametrize("fin", ["2", "3", "4"])
+def test_ajuste_complementar_e_devolucao_de_2027_com_aliquota_de_2026_nao_dispara(fin):
+    """Devolução de venda de 2026 emitida em janeiro de 2027 leva 0,10 / 0,90."""
+    xml = com_finalidade(nota_de("2027-01-15T10:00:00-03:00", **ALIQUOTAS_2026), fin)
+    assert aliquota(xml) == []
+
+
+def test_nota_normal_de_2027_com_aliquota_errada_continua_disparando():
+    xml = com_finalidade(nota_de("2027-01-15T10:00:00-03:00", **ALIQUOTAS_2026), "1")
+    assert ids_de_aliquota(xml) == {
+        "ibs-aliquota-uf-2027-2028", "ibs-aliquota-mun-2027-2028", "ibs-aliquota-cbs-2027",
+    }
+
+
+def test_nota_de_2027_sem_finnfe_nao_dispara():
+    xml = com_finalidade(nota_de("2027-01-15T10:00:00-03:00", **ALIQUOTAS_2026), None)
+    assert aliquota(xml) == []
+
+
+@pytest.mark.parametrize("fin,ids_esperados", [
+    ("4", set()),
+    ("1", {"ibs-aliquota-mono-uf-2027-2028", "ibs-aliquota-mono-mun-2027-2028"}),
+])
+def test_combustivel_de_2027_segue_a_finalidade(fin, ids_esperados):
+    xml = com_finalidade(nota_combustivel(DHEMI_2027, "0.10", "0.00"), fin)
+    assert ids_de_aliquota(xml) == ids_esperados
+
+
+def test_regras_de_2026_continuam_olhando_devolucao():
+    """Antes de 2026 não havia IBS/CBS: nota de 2026 não carrega alíquota de
+    outro período, e o recorte por finalidade só esconderia erro real."""
+    xml = com_finalidade(nota_de("2026-08-08T10:00:00-03:00", **ERRADAS), "4")
+    assert ids_de_aliquota(xml) == {"ibs-aliquota-uf-2026", "ibs-aliquota-cbs-2026"}
+
+
+def test_toda_regra_de_aliquota_de_2027_em_diante_exige_nota_normal():
+    for r in carrega():
+        if r.id in REGRAS_DE_ALIQUOTA and r.emissao[0] >= "2027-01-01":
+            assert ("/ide/finNFe", ("1",)) in r.somente_se, r.id
