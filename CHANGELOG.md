@@ -19,6 +19,155 @@ de release (`scriv collect`) — ver CONTRIBUTING.md.
 
 <!-- scriv-insert-here -->
 
+## 0.3.2 — 2026-12-17
+
+### Absorvido da legislação
+
+- **Alíquotas de 2026: o fuso de `dhEmi` passa a contar.**
+  - **O que mudou:** as regras de alíquota por ano (`ibs-aliquota-uf-2026`,
+    `ibs-aliquota-cbs-2026` e as de 2027–2028) só rodam quando a data do
+    `dhEmi` como o emissor a escreveu e a mesma hora em Brasília (UTC-03:00)
+    caem no período da regra. 31/12/2026 23:59 -03:00 é 2026; 01/01/2027 00:00
+    -03:00 é 2027; `2027-01-01T02:30:00+00:00` (31/12 em Brasília, 01/01 no
+    texto) não recebe aviso de nenhum dos dois anos — na dúvida, nenhum. `dhEmi`
+    sem fuso, que não é `TDateTimeUTC`, também não recebe aviso de alíquota.
+    Antes o ano era o do texto, sem converter fuso.
+  - **Documento oficial:** LC 214/2025, arts. 343 (IBS 2026, 0,1% estadual) e
+    346 (CBS 2026, 0,9%), [texto compilado](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm),
+    reconferido em 15/12/2026 sem mudança. A `ibs-aliquota-cbs-2026` passa a
+    citar só o art. 346: a CBS de 2027 (art. 347, com a referência da
+    Resolução SF nº 61/2026, de 10/12/2026) é regra separada, abaixo.
+  - **O que mudou no código:** `fiscal_mcp/regras.py` (`_data_de_emissao`
+    devolve a data escrita e a de Brasília; `aplica` exige as duas no período);
+    comentários e `vigencia` das regras de alíquota em `regras/nfe/ibs-cbs.yaml`
+    (`ibs-aliquota-cbs-2026`: reavaliar em 31/01/2027); testes de borda em
+    `tests/test_ibs_cbs.py`.
+  - **Desde quando vale:** 01/01/2027, primeira virada de ano coberta pelas
+    regras (detectado em 15/12/2026).
+
+- **`ibs-grupo-ausente`: UB12-10 segue sem data de produção na NT v1.61.**
+  - **O que mudou:** continua aviso. A fonte passa a ser a NT 2025.002 v1.61, e
+    a reavaliação vai para 31/01/2027 — checkpoint do projeto, não data
+    oficial. O marco de 14/12/2026 passou sem data para a UB12-10.
+  - **Documento oficial:** NT 2025.002-RTC v1.61, de 09/12/2026 — UB12-10, Obs.
+    2, "implementação futura para produção" (pág. 51) e cronograma (pág. 5),
+    [Portal NF-e](https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=).
+  - **O que mudou no código:** `regras/nfe/ibs-cbs.yaml` (`referencia`,
+    `vigencia` e `acao` da `ibs-grupo-ausente`; comentário do topo); README.
+  - **Desde quando vale:** 09/12/2026, data da v1.61 (detectado em 15/12/2026).
+
+- **`550002` em NF-e: a justificativa do aviso foi corrigida.**
+  - **O que mudou:** a regra `ibs-cclasstrib-modelo-transicao` continua
+    **aviso**. A justificativa antiga — "não há fonte primária de que a SEFAZ
+    rejeite cClassTrib × modelo em produção" — estava errada e foi corrigida
+    aqui e na entrada da 0.3.0. A rejeição tem fonte: a UB14-25 (Msg 1025)
+    rejeita cClassTrib cujo indicador não permite o modelo, sem ressalva de
+    produção. O aviso fica porque a NT não diz se a UB14-25 considera o
+    indicador vigente na data de emissão da nota, e não há rejeição do
+    `550002` observada. Reavaliar em 31/01/2027 (checkpoint do projeto).
+  - **Documento oficial:** NT 2025.002-RTC v1.61, de 09/12/2026, UB14-25 (pág.
+    52); IT 2025.002 v1.71, de 30/10/2026 (tabela com `IndNfe` desligado para
+    o `550002`, sem fim de vigência, conferida de novo em 15/12/2026).
+  - **O que mudou no código:** comentário e `vigencia` da
+    `ibs-cclasstrib-modelo-transicao` em `regras/nfe/ibs-cbs.yaml`; nota de
+    correção no CHANGELOG da 0.3.0; teste em `tests/test_ibs_cbs.py`.
+  - **Desde quando vale:** 09/12/2026, data da v1.61 (detectado em 15/12/2026).
+
+- **CBS de 2027: 10,4% em tributação integral.**
+  - **O que mudou:** nova regra `ibs-aliquota-cbs-2027` (aviso): em nota
+    emitida em 2027, `pCBS` deve ser 10,40. O número é conta deste projeto —
+    referência de 10,5% menos 0,1 p.p. —, não valor publicado. A regra só olha
+    o que a nota permite saber com segurança: cClassTrib `000001`, emitente
+    `CRT` 3, sem compra governamental (`ide/gCompraGov` ou `gTribCompraGov`),
+    sem `gRed` na CBS, sem `indTransicao408` e sem `gTribSN`. Fora disso, não
+    dispara. Ficam de fora, registrados: regimes de alíquota reduzida (redução
+    proporcional por classificação), os demais cClassTrib do CST 000, Simples
+    Nacional e o redutor de 39,7% das compras governamentais. A CBS
+    monofásica dos combustíveis também: em 2027 ela é ad rem, sem percentual
+    para conferir.
+  - **Documento oficial:** Resolução SF nº 61/2026, de 10/12/2026, art. 1º
+    (referência de 10,5% "para o exercício de 2027"; art. 2º, redutor de
+    39,7%), DOU Seção 1 de 11/12/2026, pág. 4,
+    [publicação original](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html);
+    LC 214/2025, art. 347,
+    [texto compilado](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm);
+    NT 2025.002-RTC v1.61, de 09/12/2026, observação da UB85a-10 (CBS
+    monofásica ad rem em 2027–2028).
+  - **O que mudou no código:** `regras/nfe/ibs-cbs.yaml`
+    (`ibs-aliquota-cbs-2027`); `fiscal_mcp/regras.py` (`somente_se` e
+    `exceto_se_existe` no tipo `valor_numerico_em`, recorte que falha fechado);
+    docs/spec/05; testes em `tests/test_ibs_cbs.py` e
+    `tests/test_motor_de_regras.py`.
+  - **Desde quando vale:** 01/01/2027, para nota emitida em 2027 (resolução
+    publicada em 11/12/2026; detectado em 15/12/2026).
+
+- **IBS monofásico de combustíveis em 2027–2028: 0,05% + 0,05%.**
+  - **O que mudou:** novas regras `ibs-aliquota-mono-uf-2027-2028` e
+    `ibs-aliquota-mono-mun-2027-2028` (aviso) conferem `pAliqMonoUF` e
+    `pAliqMonoMun` = 0,05 no grupo ad valorem padrão
+    (`gIBSMonoAdValorem/gMonoPadrao`) de nota emitida em 2027 ou 2028. A
+    retenção (`gMonoReten`) não é conferida.
+  - **Documento oficial:** LC 214/2025, art. 344, parágrafo único, III; o
+    caminho é o do PL 010i v1.02, de 07/12/2026.
+  - **O que mudou no código:** `regras/nfe/ibs-cbs.yaml` (duas regras e o
+    comentário das alíquotas); testes em `tests/test_ibs_cbs.py`; README.
+  - **Desde quando vale:** 01/01/2027 (detectado em 15/12/2026).
+
+### Alterado
+
+- **O espelho do Docker MCP Catalog aponta para a 0.3.1.**
+  - **O que mudou:** nada muda para quem usa o pacote; a cópia versionada do
+    `server.yaml` submetido ao catálogo do Docker passa a apontar para o commit
+    da 0.3.1, como o PR aberto lá.
+  - **Documento oficial:** não se aplica (metadado de distribuição, não fiscal).
+  - **O que mudou no código:** `.docker-mcp-registry/servers/fiscal-mcp/server.yaml`,
+    `commit` de `a26a709` (v0.3.0) para `b1c5257` (v0.3.1), copiado de
+    docker/mcp-registry#4803. No CHANGELOG da 0.3.1, só a quebra de linha de um
+    item, sem mudar o texto.
+  - **Desde quando vale:** não se aplica — próxima versão.
+
+- **`ibs-subgrupos-obrigatorios`: só a data de reavaliação mudou.**
+  - **O que mudou:** a reavaliação vai de 14/12/2026 para 31/01/2027
+    (checkpoint do projeto). O mapa de subgrupos não mudou: a conferência
+    contra o leiaute do PL 010i (07/12/2026), onde o `gTribSN` continua, segue
+    pendente.
+  - **Documento oficial:** não se aplica (nada fiscal mudou na regra).
+  - **O que mudou no código:** `vigencia` da `ibs-subgrupos-obrigatorios` em
+    `regras/nfe/ibs-cbs.yaml`.
+  - **Desde quando vale:** não se aplica — próxima versão.
+
+- **Fusos brasileiros na virada e códigos de rejeição na vigência.**
+  - **O que mudou:** nada no comportamento. O comentário das regras de
+    alíquota nomeia o falso negativo aceito do filtro de fuso: -04:00 (AM, RR,
+    RO, MT, MS) das 23h00 às 23h59 de 31/12, -05:00 (AC) das 22h00 às 23h59 de
+    31/12 e -02:00 (Fernando de Noronha) das 00h00 às 00h59 de 01/01 ficam sem
+    aviso de alíquota. O teste de códigos de rejeição passa a olhar também a
+    vigência, com lista de liberados (só a Msg 1025 do `550002`).
+  - **Documento oficial:** não se aplica.
+  - **O que mudou no código:** comentário em `regras/nfe/ibs-cbs.yaml`; testes
+    em `tests/test_ibs_cbs.py` (janela do falso negativo, liberados, nome do
+    teste da virada).
+  - **Desde quando vale:** não se aplica — próxima versão.
+
+- **Regras de alíquota de 2027 em diante só olham nota normal.**
+  - **O que mudou:** `ibs-aliquota-cbs-2027`, `ibs-aliquota-uf-2027-2028`,
+    `ibs-aliquota-mun-2027-2028` e as duas monofásicas de 2027–2028 passam a
+    conferir só nota com `ide/finNFe` = 1. Devolução, complementar e ajuste se
+    referem à operação original: devolução emitida em janeiro de 2027 sobre
+    venda de 2026 leva 0,10 / 0,90 e deixava de ser aviso falso. Nota sem
+    `finNFe` também não é conferida. Custo aceito: devolução ou complementar
+    de operação do próprio período com alíquota errada fica sem aviso. As
+    regras de 2026 não têm o recorte: antes de 2026 não havia IBS/CBS, então
+    ali ele só esconderia erro real.
+  - **Documento oficial:** não se aplica (recorte de conferência, não regra
+    fiscal nova).
+  - **O que mudou no código:** `somente_se: /ide/finNFe: ["1"]` nas cinco
+    regras e comentários em `regras/nfe/ibs-cbs.yaml`; testes em
+    `tests/test_ibs_cbs.py`.
+  - **Desde quando vale:** não se aplica — próxima versão.
+
+---
+
 ## 0.3.1 — 2026-11-24
 
 ### Absorvido da legislação
