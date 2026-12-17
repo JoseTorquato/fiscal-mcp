@@ -761,10 +761,13 @@ def test_toda_regra_de_ibs_tem_acao_e_referencia():
         assert r.referencia, f"{r.id} sem referência à fonte"
 
 
-# "Rejeição 1025", "MSG 1025", "cStat 1025", "código 1025", em qualquer caixa.
+# "Rejeição 1025", "MSG 1025", "cStat 1025", "código 1025", em qualquer caixa,
+# também com ":", "=", "." ou "nº" entre a palavra e o número ("cStat: 1025",
+# "cStat=1025", "Msg. 1025", "Rejeição nº 1025").
 # O \b final impede casar o começo de um código maior (cClassTrib 550002).
 CODIGO_DE_REJEICAO = re.compile(
-    r"(?:rejei[çc][ãa]o|msg|cstat|c[oó]digo)\s+(\d{3,4})\b", re.IGNORECASE
+    r"(?:rejei[çc][ãa]o|msg|cstat|c[oó]digo)[\s.:=]*(?:n[º°o]\.?)?[\s.:=]*(\d{3,4})\b",
+    re.IGNORECASE,
 )
 
 
@@ -777,9 +780,16 @@ CODIGO_DE_REJEICAO = re.compile(
     ("CSTAT 225", ["225"]),
     ("código 1234", ["1234"]),
     ("Codigo 1234", ["1234"]),
+    ("Rejeicao: 999", ["999"]),
+    ("cStat: 1234", ["1234"]),
+    ("cStat=1234", ["1234"]),
+    ("Rejeição nº 1234", ["1234"]),
+    ("Msg. 1234", ["1234"]),
     ("código 550002", []),        # cClassTrib, não código de rejeição
     ("UB14-25", []),
     ("pág. 52", []),
+    ("NT 2025.002", []),
+    ("códigos 1234", []),
 ])
 def test_padrao_de_codigo_de_rejeicao(texto, codigos):
     assert CODIGO_DE_REJEICAO.findall(texto) == codigos
