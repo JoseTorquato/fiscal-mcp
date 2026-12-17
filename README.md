@@ -200,7 +200,7 @@ tabela precisa saber contra qual.
 
 A regra de IBS/CBS emite **aviso**, não erro: a NT 2025.002 v1.51 reclassificou
 a regra de rejeição correspondente (UB12-10) como *implementação futura*, e a
-v1.53 (30/10/2026) mantém esse status sem data, então
+v1.61 (09/12/2026) mantém esse status sem data, então
 a nota não é recusada por isso hoje. Ela carrega data de reavaliação, e um teste
 falha quando essa data passa. Acusar errado é pior que não acusar.
 

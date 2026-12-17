@@ -9,11 +9,16 @@ grupo: ibs-cbs
 # fonte primária, e por isso nenhuma mensagem daqui cita um. Descrever o
 # problema sem o número é sempre permitido e quase sempre suficiente: quem lê é
 # um agente que precisa saber o que fazer, não decorar o código do erro.
+# Única exceção: a Msg 1025 (UB14-25), lida por humano na página renderizada da
+# NT 2025.002 v1.61 (pág. 52), aparece como fonte na vigência do 550002 —
+# nunca na mensagem nem na ação.
 #
 # Sobre a obrigatoriedade do grupo: a NT 2025.002 v1.51, aprovada pelo Ato
 # Técnico Conjunto RFB/CGIBS nº 1 de 31/07/2026, reclassificou a regra UB12-10
-# de data fixa para "implementação futura". As v1.52 (01/10/2026) e v1.53
-# (30/10/2026) mantiveram esse status sem data de produção. A rejeição por
+# de data fixa para "implementação futura". As v1.52 (01/10/2026), v1.53
+# (30/10/2026), v1.60 (04/12/2026) e v1.61 (09/12/2026) mantiveram esse status
+# sem data de produção (v1.61: cronograma, pág. 5, e UB12-10, Obs. 2, pág. 51).
+# O marco de 14/12/2026 passou sem data para ela. A rejeição por
 # ausência do grupo NÃO está ativa em produção para NF-e e NFC-e. É postergação
 # técnica, não jurídica: a obrigação de destacar permanece e condiciona a
 # dispensa de recolhimento do art. 348 da LC 214/2025.
@@ -31,19 +36,21 @@ regras:
     campo: imposto/IBSCBS
     mensagem: Grupo IBSCBS ausente no item
     referencia: >
-      NT 2025.002 v1.53 · UB12-10 segue como implementação futura desde a v1.51
+      NT 2025.002 v1.61 · UB12-10 segue como implementação futura desde a v1.51
     vigencia:
-      reavaliar_em: "2026-12-14"
-      fonte: "NT 2025.002-RTC v1.53, de 30/10/2026 (UB12-10, Obs. 2)"
+      reavaliar_em: "2027-01-31"
+      fonte: "NT 2025.002-RTC v1.61, de 09/12/2026 (UB12-10, Obs. 2, pág. 51)"
       observacao: >
-        A v1.53 não dá data de produção para a UB12-10. 14/12/2026 é o próximo
-        marco oficial que mexe no grupo IBSCBS: entrada em produção da NT
-        2026.005 (grupo gTribSN), adiada para essa data pelo aviso CGIBS/RFB de
-        12/11/2026. Conferir ali se a UB12-10 ganhou data.
+        A v1.61 (09/12/2026) ainda traz a UB12-10 como "implementação futura
+        para produção", na regra (pág. 51) e no cronograma (pág. 5); o marco de
+        14/12/2026 passou sem data para ela. 31/01/2027 é checkpoint de revisão
+        do projeto, não data trazida por fonte oficial: conferir ali a versão
+        mais nova da NT 2025.002 e do pacote PL. Com data de produção, promover
+        a erro a partir dela.
     acao: >
       Inclua o grupo IBSCBS com CST e cClassTrib no item. A rejeição
       correspondente segue postergada para implementação futura na NT 2025.002
-      v1.53 (desde a v1.51), então a nota não é recusada por isso hoje — mas o
+      v1.61 (desde a v1.51), então a nota não é recusada por isso hoje — mas o
       destaque continua legalmente obrigatório e condiciona a dispensa de
       recolhimento do art. 348 da LC 214/2025.
 
@@ -115,10 +122,13 @@ regras:
   # 30/10/2026 (IndNfe desligado), sem mudança de vigência: DthFimVig continua
   # vazio, e a própria linha ainda traz DthPublicacao 22/06/2026. O IT 2025.002
   # registra a desativação na sua v1.60 (§07.08, "Desativação para NFe:
-  # 550002"); nenhuma data dela é citada aqui. O motor não olha a data de
-  # emissão, então nota emitida enquanto o código valia seria reprovada hoje — e
-  # não há fonte primária de que a SEFAZ rejeite cClassTrib × modelo em
-  # produção. Até haver, é aviso. Só em NF-e: é o único modelo em que ele valia.
+  # 550002"); nenhuma data dela é citada aqui. Esta regra não olha a data de
+  # emissão, então nota emitida enquanto o código valia seria reprovada hoje.
+  # A rejeição de cClassTrib × modelo TEM fonte primária: a UB14-25 (Msg 1025,
+  # NT 2025.002 v1.61, pág. 52) rejeita cClassTrib com indNFe = 0 em modelo 55,
+  # sem ressalva de produção. Continua aviso porque a NT não diz se a UB14-25
+  # olha o indicador vigente na data de emissão da nota, e não há rejeição do
+  # 550002 observada. Só em NF-e: é o único modelo em que ele valia.
   - id: ibs-cclasstrib-modelo-transicao
     tipo: em_tabela
     escopo: item
@@ -136,16 +146,20 @@ regras:
       IT 2025.002 v1.71 · Tabela de Classificação Tributária (SVRS), publicação
       de 30/10/2026 · indicador IndNfe
     vigencia:
-      reavaliar_em: "2026-12-14"
-      fonte: "IT 2025.002 v1.71, de 30/10/2026"
+      reavaliar_em: "2027-01-31"
+      fonte: >-
+        IT 2025.002 v1.71, de 30/10/2026 (tabela) · NT 2025.002-RTC v1.61, de
+        09/12/2026 (UB14-25, Msg 1025, pág. 52)
       observacao: >
-        Aviso de transição, e não erro, porque a tabela desligou o IndNfe sem
-        fim de vigência e não há fonte primária de rejeição ativa em produção.
-        14/12/2026 é checkpoint de revisão do projeto, não data trazida por
-        fonte oficial: o aviso CGIBS/RFB de 12/11/2026 não trata da tabela, e a
-        data só foi alinhada às demais revisões. Sem fonte de rejeição até lá,
-        mover a data; com fonte, promover a erro e tirar o código do `exceto`
-        da regra acima.
+        A rejeição existe na NT: a UB14-25 (Msg 1025) rejeita cClassTrib cujo
+        indicador não permite o modelo (indNFe = 0 em modelo 55), sem ressalva
+        de produção na v1.61. Continua aviso de transição, e não erro, porque a
+        tabela desligou o IndNfe sem fim de vigência, a NT não diz se a UB14-25
+        considera o indicador vigente na data de emissão da nota, e não há
+        rejeição do 550002 observada. 31/01/2027 é checkpoint de revisão do
+        projeto, não data trazida por fonte oficial. Com aviso oficial ou caso
+        observado de rejeição do 550002, promover a erro e tirar o código do
+        `exceto` da regra acima.
     acao: >
       A tabela oficial vigente não prevê mais este cClassTrib em NF-e. Em nota
       nova, escolha na tabela (`fiscal-mcp tabelas`) a classificação prevista
@@ -181,14 +195,16 @@ regras:
     mensagem: Subgrupo de IBS/CBS incompatível com a classificação tributária
     referencia: Indicadores da tabela oficial, nos níveis CST e cClassTrib
     vigencia:
-      reavaliar_em: "2026-12-14"
+      reavaliar_em: "2027-01-31"
       fonte: >-
         Tabela de Classificação Tributária (SVRS) — versão embarcada, ver
         regras/tabelas/PROCEDENCIA.md
       observacao: >
-        Reavaliar em 14/12/2026, quando a NT 2026.005 entra em produção (aviso
-        CGIBS/RFB de 12/11/2026) e o grupo gTribSN passa a existir no IBSCBS —
-        o mapa de subgrupos precisa ser conferido contra ela. Entra como aviso.
+        A NT 2026.005 v1.01 (02/12/2026) marca a produção do gTribSN em
+        14/12/2026, e o pacote vigente passou a ser o PL 010i (07/12/2026). O
+        mapa de subgrupos ainda precisa ser conferido contra o leiaute do 010i;
+        até lá, só a data mudou. 31/01/2027 é checkpoint de revisão do projeto,
+        não data trazida por fonte oficial. Entra como aviso.
         Promover a erro só depois de três XMLs reais distintos sem falso
         positivo, com a promoção registrada no CHANGELOG.
     acao: >
@@ -351,7 +367,7 @@ regras:
   # Alíquotas de transição, por ano de emissão (LC 214/2025, arts. 343 a 347).
   #
   # Cada regra vale só para nota emitida no seu período, pelo bloco `emissao`,
-  # que lê a data local de ide/dhEmi. Antes elas comparavam só o percentual e,
+  # que lê a data de ide/dhEmi. Antes elas comparavam só o percentual e,
   # a partir de 01/01/2027, avisariam toda nota correta. Nota sem dhEmi legível
   # não gera achado destas regras: melhor não avisar do que avisar pela lei do
   # ano errado.
@@ -365,19 +381,22 @@ regras:
   #   Como vão em gIBSCBSMono, fora dos caminhos daqui, estas regras não os
   #   conferem;
   # - CBS de 2027 em diante (art. 347): é a alíquota de referência menos 0,1
-  #   p.p., e a referência depende de resolução do Senado ainda não publicada.
-  #   Sem ela não há número para conferir, e a regra não existe.
+  #   p.p. A referência de 2027 saiu na Resolução SF nº 61/2026 (10/12/2026),
+  #   mas a regra de 2027 ainda não foi escrita.
   # - redução proporcional nos regimes de alíquota reduzida (art. 344): o
   #   leiaute leva a redução em gRed (pRedAliq/pAliqEfet) e o percentual nominal
   #   em pIBSUF/pIBSMun — leitura do leiaute, não confirmada em nota real; por
   #   isso também é aviso.
   #
-  # Borda conhecida, registrada e sem mudança de código (é só aviso): o ano vem
-  # do dhEmi como o emissor o escreveu, sem converter fuso. Emissor que escreva
-  # em UTC perto da meia-noite cai no ano seguinte (2027-01-01T02:30:00+00:00 é
-  # 31/12/2026 23:30 em Brasília). E a lei fala de fato gerador, não de emissão:
-  # devolução ou complementar emitida em janeiro de 2027 sobre operação de 2026
-  # pode receber aviso pela regra de 2027.
+  # O fuso conta. A regra só roda quando a data do dhEmi como o emissor a
+  # escreveu E a mesma hora em Brasília (UTC-03:00) caem no período. Emissor
+  # que escreva em UTC perto da meia-noite fica sem aviso de nenhum dos dois
+  # anos (2027-01-01T02:30:00+00:00 é 31/12/2026 23:30 em Brasília): na
+  # dúvida, nenhum. dhEmi sem fuso não é TDateTimeUTC e também não gera achado.
+  #
+  # Borda conhecida, registrada e sem mudança de código (é só aviso): a lei
+  # fala de fato gerador, não de emissão. Devolução ou complementar emitida em
+  # janeiro de 2027 sobre operação de 2026 pode receber aviso pela regra de 2027.
 
   - id: ibs-aliquota-uf-2026
     tipo: valor_numerico_em
@@ -397,10 +416,11 @@ regras:
         do art. 344 (01/01/2027): conferir contra notas reais que a troca de
         regra pela data de emissão não gera falso positivo na virada do ano, e
         se os arts. 343–344 foram alterados.
-        Borda conhecida: o ano é o do dhEmi como escrito, sem converter fuso
-        (dhEmi em UTC perto da meia-noite cai no ano seguinte), e a lei fala de
-        fato gerador, não de emissão (devolução em jan/2027 de operação de 2026
-        pode receber aviso). Ver o comentário acima das regras de alíquota.
+        Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
+        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
+        operação de 2026 pode receber aviso). Ver o comentário acima das
+        regras de alíquota.
     acao: >
       Para nota emitida em 2026, o IBS é cobrado pela alíquota estadual de 0,1%
       (pIBSUF = 0,10), conforme o art. 343 da LC 214/2025. Confira o percentual
@@ -425,10 +445,11 @@ regras:
         mês de vigência: conferir contra notas reais de 2027, inclusive em
         regime de alíquota reduzida, que o percentual nominal vai em pIBSUF (a
         redução em gRed) — leitura do leiaute ainda não confirmada em nota real.
-        Borda conhecida: o ano é o do dhEmi como escrito, sem converter fuso
-        (dhEmi em UTC perto da meia-noite cai no ano seguinte), e a lei fala de
-        fato gerador, não de emissão (devolução em jan/2027 de operação de 2026
-        pode receber aviso). Ver o comentário acima das regras de alíquota.
+        Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
+        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
+        operação de 2026 pode receber aviso). Ver o comentário acima das
+        regras de alíquota.
     acao: >
       Para nota emitida em 2027 ou 2028, a alíquota estadual do IBS é 0,05%
       (pIBSUF = 0,05), conforme o art. 344 da LC 214/2025. Confira o
@@ -451,10 +472,11 @@ regras:
       observacao: >
         Mesmo motivo da alíquota estadual de 2027–2028: percentual com fonte
         primária; conferir contra notas reais de 2027 ao fim do primeiro mês.
-        Borda conhecida: o ano é o do dhEmi como escrito, sem converter fuso
-        (dhEmi em UTC perto da meia-noite cai no ano seguinte), e a lei fala de
-        fato gerador, não de emissão (devolução em jan/2027 de operação de 2026
-        pode receber aviso). Ver o comentário acima das regras de alíquota.
+        Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
+        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
+        operação de 2026 pode receber aviso). Ver o comentário acima das
+        regras de alíquota.
     acao: >
       Para nota emitida em 2027 ou 2028, a alíquota municipal do IBS é 0,05%
       (pIBSMun = 0,05), conforme o art. 344 da LC 214/2025. Confira o
@@ -470,19 +492,20 @@ regras:
     mensagem: Alíquota de CBS diferente da prevista para 2026
     referencia: LC 214/2025, art. 346 · CBS 2026 = 0,9%
     vigencia:
-      reavaliar_em: "2026-12-15"
-      fonte: "LC 214/2025, arts. 346 e 347"
+      reavaliar_em: "2027-01-31"
+      fonte: "LC 214/2025, art. 346"
       observacao: >
-        2026 tem fonte primária (art. 346). A data é o prazo para a resolução do
-        Senado que fixa a alíquota de referência da CBS, informado no material
-        da audiência pública da CAE de 17/11/2026 (apresentado pela OAB, não
-        pelo Senado — não confirmado). Em 2027 a CBS é a referência menos 0,1
-        p.p. (art. 347): publicada a resolução, escrever a regra de 2027; sem
-        ela, não há número para conferir.
-        Borda conhecida: o ano é o do dhEmi como escrito, sem converter fuso
-        (dhEmi em UTC perto da meia-noite cai no ano seguinte), e a lei fala de
-        fato gerador, não de emissão (devolução em jan/2027 de operação de 2026
-        pode receber aviso). Ver o comentário acima das regras de alíquota.
+        2026 tem fonte primária (art. 346), e a regra só vale para nota emitida
+        em 2026. A resolução do Senado que fixa a alíquota de referência da CBS
+        para 2027 saiu (Resolução SF nº 61/2026, de 10/12/2026); a CBS de 2027
+        (art. 347) é regra separada, ainda não escrita. Reavaliar ao fim do
+        primeiro mês de 2027: conferir contra notas reais que a troca de ano
+        pela data de emissão não gera falso positivo na virada.
+        Borda conhecida: o ano vale só quando a data do dhEmi como escrito e a
+        de Brasília caem no mesmo período (fuso em dúvida, nenhum aviso), e a
+        lei fala de fato gerador, não de emissão (devolução em jan/2027 de
+        operação de 2026 pode receber aviso). Ver o comentário acima das
+        regras de alíquota.
     acao: >
       Para nota emitida em 2026, a alíquota da CBS é 0,9% (pCBS = 0,90),
       conforme o art. 346 da LC 214/2025. Confira o percentual e a data de
