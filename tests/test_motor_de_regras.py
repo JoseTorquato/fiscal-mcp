@@ -256,3 +256,56 @@ def test_regra_de_item_enxerga_o_documento_inteiro():
     )
     achados = aplica(doc, [regra])
     assert [a.item for a in achados] == ["9"], "só o item que tem IBS/CBS cobra o total"
+
+
+# ---- recorte de valor_numerico_em: somente_se / exceto_se_existe ----------
+
+def _regra_numerica(tmp_path: Path, **extra) -> None:
+    caminho = tmp_path / "nfe" / "t.yaml"
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    regra = {"id": "t1", "tipo": "valor_numerico_em", "campo": "ide/nNF",
+             "valores": ["1"], "mensagem": "m", "acao": "a", **extra}
+    caminho.write_text(yaml.safe_dump({"grupo": "t", "regras": [regra]}), encoding="utf-8")
+
+
+@pytest.mark.parametrize("extra,erro", [
+    ({"somente_se": {"ide/mod": "55"}}, "lista de textos"),
+    ({"somente_se": {"ide/mod": []}}, "lista vazia"),
+    ({"somente_se": ["ide/mod"]}, "bloco de campo"),
+    ({"exceto_se_existe": "ide/gCompraGov"}, "lista de textos"),
+])
+def test_recorte_mal_escrito_e_recusado(tmp_path, extra, erro):
+    _regra_numerica(tmp_path, **extra)
+    with pytest.raises(ValueError, match=erro):
+        carrega(raiz=tmp_path)
+
+
+def test_recorte_so_vale_para_valor_numerico_em(tmp_path):
+    caminho = tmp_path / "nfe" / "t.yaml"
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(
+        "grupo: t\nregras:\n  - id: t1\n    tipo: existe\n    campo: ide/nNF\n"
+        "    mensagem: m\n    acao: a\n    exceto_se_existe: [ide/x]\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="só valem para o tipo 'valor_numerico_em'"):
+        carrega(raiz=tmp_path)
+
+
+NOTA_RECORTE = (
+    '<NFe xmlns="http://www.portalfiscal.inf.br/nfe"><infNFe Id="NFe1" versao="4.00">'
+    "<ide><mod>55</mod><nNF>2</nNF>{extra}</ide><emit><CRT>{crt}</CRT></emit>"
+    "</infNFe></NFe>"
+)
+
+
+@pytest.mark.parametrize("crt,extra,dispara", [
+    ("3", "", True),                       # no recorte, valor errado: avisa
+    ("1", "", False),                      # fora de somente_se
+    ("3", "<gCompraGov/>", False),         # exceto_se_existe
+])
+def test_recorte_decide_se_a_regra_olha(tmp_path, crt, extra, dispara):
+    _regra_numerica(tmp_path, somente_se={"/emit/CRT": ["3"]},
+                    exceto_se_existe=["/ide/gCompraGov"])
+    doc = Documento.de_texto(NOTA_RECORTE.format(crt=crt, extra=extra))
+    assert bool(aplica(doc, carrega(raiz=tmp_path))) is dispara

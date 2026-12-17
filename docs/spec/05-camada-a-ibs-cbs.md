@@ -165,7 +165,7 @@ Quando `item`, o executor roda uma vez por `det` e os caminhos são relativos ao
 | `soma_campos` | L-06 | `campo_total`, `campos`, `tolerancia` | `vIBS = 10.00, vIBSUF + vIBSMun = 9.50, diferença de 0.50` |
 | `exclusivo` | L-08 | `campos` | `presentes ao mesmo tempo: gIBSCBS, gIBSCBSMono` |
 | `subgrupos_por_indicador` | L-05 | `campo_chave`, `tabela`, `mapa` | `cClassTrib = '200008' exige gRed, que está ausente` |
-| `valor_numerico_em` | L-14 | `campo`, `valores`, `tolerancia` | `pIBSUF = 0.1500, esperado 0.1000` |
+| `valor_numerico_em` | L-14 | `campo`, `valores`, `tolerancia`, `somente_se` e `exceto_se_existe` (opcionais) | `pIBSUF = 0.1500, esperado 0.1000` |
 
 Dois pontos de contrato que valem explicitar:
 
@@ -174,6 +174,11 @@ Dois pontos de contrato que valem explicitar:
   `informacao` dizendo que não pôde ser avaliada — nunca `erro`.
 - **`valor_numerico_em` compara `Decimal`, não string.** `0.10`, `0.1000` e
   `0.100` são o mesmo valor e nenhum deles pode gerar achado.
+- **O recorte de `valor_numerico_em` falha fechado.** `somente_se` (campo →
+  valores) só deixa a regra olhar o alvo quando cada campo tem um dos valores;
+  campo ausente conta como fora. `exceto_se_existe` tira o alvo quando algum
+  dos caminhos existe. Servem para alíquota que só vale num regime que a nota
+  precisa provar (ex.: `ibs-aliquota-cbs-2027`): sem prova, nenhum achado.
 
 ### 5.3 Ausência de campo nunca é erro do tipo errado
 

@@ -111,6 +111,12 @@ class Regra:
     """`em_tabela`: a regra só é avaliada nestes modelos (`ide/mod`). Vazio = todos."""
     referencia: str = ""
     vigencia: Vigencia | None = None
+    somente_se: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    """`valor_numerico_em`: a regra só olha o alvo quando cada campo tem um dos
+    valores listados. Campo ausente = não olha: na dúvida, nenhum achado."""
+    exceto_se_existe: tuple[str, ...] = ()
+    """`valor_numerico_em`: a regra não olha o alvo quando algum destes caminhos
+    existe — o grupo indica um regime que a regra não sabe conferir."""
     emissao: tuple[str, str] = ()
     """(de, até), datas ISO inclusivas: a regra só vale para documento emitido no
     intervalo, pela data de `ide/dhEmi` — a escrita e a de Brasília, as duas
@@ -288,6 +294,18 @@ def _mapa(bruto: dict, onde: str) -> tuple[tuple[str, str], ...]:
     return tuple((str(k), str(v)) for k, v in sorted(dados.items()))
 
 
+def _somente_se(bruto: dict, onde: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    dados = bruto.get("somente_se")
+    if dados is None:
+        return ()
+    if not isinstance(dados, dict) or not dados:
+        raise ValueError(f"{onde}: somente_se precisa ser um bloco de campo → lista de valores")
+    return tuple(
+        (str(campo), _lista_de_textos({"somente_se": valores}, "somente_se", f"{onde}: {campo}"))
+        for campo, valores in dados.items()
+    )
+
+
 # Colunas e filtros que o motor sabe consultar. Fechado de propósito: filtro
 # arbitrário viraria código escondido dentro de dado, que é o oposto da tese.
 COLUNAS = {"cst", "cclasstrib"}
@@ -343,6 +361,12 @@ def _confere_configuracao(r: Regra, onde: str) -> None:
             f"{onde}: 'somente', 'exceto', 'modelos' e 'exceto_nos_modelos' só valem "
             f"para o tipo 'em_tabela'"
         )
+    if (r.somente_se or r.exceto_se_existe) and r.tipo != "valor_numerico_em":
+        raise ValueError(
+            f"{onde}: 'somente_se' e 'exceto_se_existe' só valem para o tipo 'valor_numerico_em'"
+        )
+    if any(not valores for _campo, valores in r.somente_se):
+        raise ValueError(f"{onde}: somente_se com lista vazia não deixa nada passar")
     if set(r.somente) & set(r.exceto):
         raise ValueError(f"{onde}: o mesmo valor está em 'somente' e em 'exceto'")
     if r.exceto_nos_modelos and not r.exceto:
@@ -490,6 +514,8 @@ def carrega(raiz: Path | None = None, documento: str = "nfe") -> list[Regra]:
                 referencia=bruto.get("referencia", ""),
                 escopo=escopo,
                 vigencia=_vigencia(bruto, f"{arquivo}: {rid}"),
+                somente_se=_somente_se(bruto, f"{arquivo}: {rid}"),
+                exceto_se_existe=_lista_de_textos(bruto, "exceto_se_existe", f"{arquivo}: {rid}"),
                 emissao=_emissao(bruto, f"{arquivo}: {rid}"),
             ))
             _confere_configuracao(regras[-1], f"{arquivo}: {rid}")
@@ -718,6 +744,11 @@ def _valor_numerico_em(alvo: Alvo, r: Regra) -> str | None:
     `0.10`, `0.1000` e `0.100` são o mesmo valor. Comparar como texto geraria
     achado em nota correta só porque o emissor escolheu outra escala decimal.
     """
+    for campo, valores in r.somente_se:
+        if alvo.texto(campo) not in valores:
+            return None  # fora do recorte, ou sem dado para saber: não se confere
+    if any(alvo.existe(campo) for campo in r.exceto_se_existe):
+        return None
     atual = alvo.decimal(r.campo)
     if atual is None:
         return None  # ausente ou não numérico: problema de outra regra
